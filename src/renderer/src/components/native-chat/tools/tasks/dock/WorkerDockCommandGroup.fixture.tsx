@@ -230,6 +230,20 @@ export const workflowStopAllOpen = defineFixture({
   render: () => chat(true, { workers: WORKERS, tasks: [WORKFLOW, COMMAND], offersStopAll: true })
 })
 
+// Over 30 rows, so the card draws only a window of them: 25 workers then 10 background commands.
+const MANY_WORKERS = Array.from({ length: 25 }, (_, index) =>
+  worker(20 + index, `Task ${index + 1}`, `Example worker task ${index + 1}`)
+)
+const MANY_COMMANDS: AgentSessionBackgroundTask[] = Array.from({ length: 10 }, (_, index) => ({
+  ...COMMAND,
+  id: `fixture-shell-many-${index}`,
+  description: `npm run example-${index + 1}`
+}))
+export const manyMixedOpen = defineFixture({
+  width: 420,
+  render: () => chat(true, { workers: MANY_WORKERS, tasks: MANY_COMMANDS })
+})
+
 // Keyboard: focus the last worker row, press ArrowDown; focus must land on the first command row.
 async function arrowFromLastWorker(frame: HTMLElement) {
   const workers = frame.querySelector('[role="group"][aria-label="Workers"]')

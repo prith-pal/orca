@@ -363,8 +363,23 @@ describe('kinds', () => {
     const opener = screen.getByRole('button', { name: /^Review change a/ })
     opener.focus()
     view.rerender({ tasks: [command('shell-1')] })
+    expect(opener.isConnected).toBe(true)
     expect(document.activeElement).toBe(opener)
     view.rerender({ tasks: [] })
+    expect(opener.isConnected).toBe(true)
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('keeps focus on a command row when the first worker arrives', () => {
+    const view = renderTray({ expanded: true, tasks: [command('shell-1')] })
+    const opener = screen.getByRole('button', { name: /^make target-shell-1/ })
+    opener.focus()
+    const arriving = worker('a')
+    view.rerender({
+      workerRows: new Map([[arriving.id, arriving]]),
+      workerIdentities: [arriving]
+    })
+    expect(opener.isConnected).toBe(true)
     expect(document.activeElement).toBe(opener)
   })
 
@@ -373,12 +388,13 @@ describe('kinds', () => {
     const stop = screen.getByRole('button', { name: /^Stop .*make target-shell-1/ })
     stop.focus()
     view.rerender({ workerRows: new Map(), workerIdentities: [] })
+    expect(stop.isConnected).toBe(true)
     expect(document.activeElement).toBe(stop)
   })
 
-  it('keeps naming a held commands-only card by its rows while the live roster empties', () => {
+  function heldTray(initial: Partial<Props>) {
     const props: Props = {
-      tasks: [command('shell-1')],
+      tasks: [],
       settledTasks: [],
       supportsTaskStop: true,
       offersStopAll: false,
@@ -386,10 +402,11 @@ describe('kinds', () => {
       stoppingAll: false,
       indicatorActive: true,
       isVisible: true,
-      expanded: true,
+      expanded: false,
       onExpandedChange: () => {},
       onStop: () => {},
-      sessionId: 'session-1'
+      sessionId: 'session-1',
+      ...initial
     }
     const tray = (next: Partial<Props>) => (
       <TooltipProvider>
@@ -399,10 +416,49 @@ describe('kinds', () => {
       </TooltipProvider>
     )
     const view = render(tray({}))
-    // A press starts on the card: its structure holds until the press ends.
-    fireEvent.pointerDown(chip(), { button: 0, pointerId: 1 })
-    view.rerender(tray({ tasks: [] }))
+    return {
+      // A press starts on the card: its structure holds until the press ends.
+      holdThen: (next: Partial<Props>) => {
+        fireEvent.pointerDown(chip(), { button: 0, pointerId: 1 })
+        view.rerender(tray(next))
+      }
+    }
+  }
+
+  it('keeps naming a held commands-only card by its rows while the live roster empties', () => {
+    heldTray({ tasks: [command('shell-1')], expanded: true }).holdThen({ tasks: [] })
     expect(chip()).toHaveTextContent(/^Background commands1/)
     expect(screen.getByRole('region', { name: 'Background commands' })).toBeInTheDocument()
+  })
+
+  it('keeps a held folded commands-only chip’s terminal mark and name', () => {
+    heldTray({ tasks: [command('shell-1')] }).holdThen({ tasks: [] })
+    expect(chip()).toHaveTextContent('1 background command')
+    expect(chip().querySelector('[data-worker-dock-terminal]')).not.toBeNull()
+    expect(chip()).toHaveAccessibleName(/^1 background command, latest: /)
+  })
+
+  it('keeps a held mixed chip’s full spoken count', () => {
+    const w = worker('a')
+    heldTray({
+      tasks: [command('shell-1')],
+      workerRows: new Map([[w.id, w]]),
+      workerIdentities: [w]
+    }).holdThen({ tasks: [], workerRows: new Map(), workerIdentities: [] })
+    expect(chip()).toHaveTextContent('1 worker · 1 command')
+    expect(chip()).toHaveAccessibleName(/^1 worker, 1 background command, latest: /)
+  })
+
+  it('keeps a held all-failed chip saying what failed', () => {
+    const a = worker('a', 'failed')
+    const b = worker('b', 'failed')
+    heldTray({
+      workerRows: new Map([
+        [a.id, a],
+        [b.id, b]
+      ]),
+      workerIdentities: [a, b]
+    }).holdThen({ workerRows: new Map(), workerIdentities: [] })
+    expect(chip()).toHaveTextContent('2 workers')
   })
 })

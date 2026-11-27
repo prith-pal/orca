@@ -112,4 +112,64 @@ export async function runCommandGroupChecks({ check, scene, assert, open, shot }
         )
       })
   )
+
+  await check(
+    'a virtualized mixed card crosses the groups by keyboard and measures the label row',
+    () =>
+      scene('manyMixedOpen', { fixture, width: 420 }, async (page) => {
+        const opener = (index) =>
+          page.locator(`[data-index="${index}"] [data-worker-dock-open]`).first()
+        await opener(0).focus()
+        // A virtualized move focuses its row once drawn, a frame or more later: wait for each move.
+        const press = async (key) => {
+          const before = await focusedRow(page)
+          await page.keyboard.press(key)
+          await page
+            .waitForFunction(
+              (id) =>
+                (document.activeElement
+                  ?.closest('[data-worker-dock-row]')
+                  ?.getAttribute('data-worker-dock-row') ?? null) !== id,
+              before,
+              { timeout: 3000 }
+            )
+            .catch(() => {})
+        }
+        for (let step = 0; step < 24; step++) {
+          await press('ArrowDown')
+        }
+        const lastWorker = await focusedRow(page)
+        await press('ArrowDown')
+        const firstCommand = await focusedRow(page)
+        const commandRow = page.locator('[data-index="25"]')
+        assert(
+          (await commandRow.getAttribute('data-index')) === '25' &&
+            firstCommand ===
+              (await commandRow
+                .locator('[data-worker-dock-row]')
+                .getAttribute('data-worker-dock-row')),
+          `ArrowDown from ${lastWorker} focused ${firstCommand}`
+        )
+        assert(
+          (await commandRow.locator('[data-worker-dock-group-label]').count()) === 1,
+          'the label is not in the first command row'
+        )
+        // The label is measured with its row: the next row starts below it, not over it.
+        const [labelled, next] = await Promise.all([
+          commandRow.boundingBox(),
+          page.locator('[data-index="26"]').boundingBox()
+        ])
+        assert(next && labelled && next.y >= labelled.y + labelled.height - 1, 'rows overlap')
+        await press('End')
+        const last = await page
+          .locator('[data-index="34"] [data-worker-dock-row]')
+          .getAttribute('data-worker-dock-row')
+        assert((await focusedRow(page)) === last, 'End did not reach the last command')
+        await press('Home')
+        const first = await page
+          .locator('[data-index="0"] [data-worker-dock-row]')
+          .getAttribute('data-worker-dock-row')
+        assert((await focusedRow(page)) === first, 'Home did not reach the first worker')
+      })
+  )
 }
