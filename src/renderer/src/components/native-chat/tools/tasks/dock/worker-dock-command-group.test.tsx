@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import type { AgentSessionBackgroundTask } from '../../../../../../../shared/agent-session/background-tasks/agent-session-background-task-wire'
 import type { WorkerDockRowView } from './WorkerDockRow'
 import { NativeChatBackgroundTasksStatus } from '../NativeChatBackgroundTasksStatus'
+import { NativeChatWorkerDockFrame } from './NativeChatWorkerDockFrame'
 
 afterEach(cleanup)
 
@@ -373,5 +374,35 @@ describe('kinds', () => {
     stop.focus()
     view.rerender({ workerRows: new Map(), workerIdentities: [] })
     expect(document.activeElement).toBe(stop)
+  })
+
+  it('keeps naming a held commands-only card by its rows while the live roster empties', () => {
+    const props: Props = {
+      tasks: [command('shell-1')],
+      settledTasks: [],
+      supportsTaskStop: true,
+      offersStopAll: false,
+      stoppingTaskIds: new Set(),
+      stoppingAll: false,
+      indicatorActive: true,
+      isVisible: true,
+      expanded: true,
+      onExpandedChange: () => {},
+      onStop: () => {},
+      sessionId: 'session-1'
+    }
+    const tray = (next: Partial<Props>) => (
+      <TooltipProvider>
+        <NativeChatWorkerDockFrame>
+          <NativeChatBackgroundTasksStatus {...props} {...next} />
+        </NativeChatWorkerDockFrame>
+      </TooltipProvider>
+    )
+    const view = render(tray({}))
+    // A press starts on the card: its structure holds until the press ends.
+    fireEvent.pointerDown(chip(), { button: 0, pointerId: 1 })
+    view.rerender(tray({ tasks: [] }))
+    expect(chip()).toHaveTextContent(/^Background commands1/)
+    expect(screen.getByRole('region', { name: 'Background commands' })).toBeInTheDocument()
   })
 })

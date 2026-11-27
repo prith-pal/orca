@@ -6,7 +6,12 @@ import { workerDockClearable } from '../../../../../../../shared/orchestration/d
 import { workerDockRowTitle, type WorkerDockRowView } from './WorkerDockRow'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { cn } from '@/lib/class-names'
-import { workerDockChipLabel, workerDockHeading, workerDockSummary } from './worker-dock-summary'
+import {
+  workerDockChipLabel,
+  workerDockHeading,
+  workerDockNamedCounts,
+  workerDockSummary
+} from './worker-dock-summary'
 import {
   workerDockEmptyCopy,
   workerDockRegionLabel,
@@ -214,7 +219,8 @@ export function WorkerDockRoster(props: {
     empty: top ? null : workerDockEmptyCopy(t, unlisted).title
   })
   // With live counts the spoken chip names both groups in full; a held or failed chip says its own text.
-  const chipSpoken = chipLabel === label && summary.spoken ? summary.spoken : chipLabel
+  const named = workerDockNamedCounts(t, summary, itemCounts)
+  const chipSpoken = chipLabel === named.label && named.spoken ? named.spoken : chipLabel
   // An unread roster can't vouch that nothing else runs, so Stop all then names everything it may end.
   const stopAllScope = workerDockStopAllScope(
     items,
@@ -291,9 +297,9 @@ export function WorkerDockRoster(props: {
           label={chipLabel}
           spokenLabel={chipSpoken}
           latest={topRow ? workerDockSpokenTitle(topRow.kind, workerDockRowTitle(topRow)) : count}
-          total={total}
-          heading={workerDockHeading(t, summary)}
-          commandsOnly={summary.commands > 0 && summary.workers === 0}
+          total={named.total}
+          heading={workerDockHeading(t, named)}
+          commandsOnly={named.commands > 0 && named.workers === 0}
           expanded={props.expanded}
           listId={id}
           onToggle={() => {
@@ -321,7 +327,7 @@ export function WorkerDockRoster(props: {
               ref={viewport}
               id={id}
               role="region"
-              aria-label={workerDockRegionLabel(t, summary.workers, summary.commands)}
+              aria-label={workerDockRegionLabel(t, named.workers, named.commands)}
               className="scrollbar-sleek min-h-0 overflow-y-auto overscroll-contain"
               style={{ maxHeight: budget, maskImage: fade }}
               onScroll={(event) => {

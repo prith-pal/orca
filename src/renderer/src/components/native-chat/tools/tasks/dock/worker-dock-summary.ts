@@ -8,23 +8,6 @@ import {
 } from './worker-dock-labels'
 import type { WorkerDockRowView } from './WorkerDockRow'
 
-/** How many agents and background commands a list holds. A row with no kind is an orchestration worker. */
-export function workerDockKindCounts(kinds: Iterable<string | undefined>): {
-  workers: number
-  commands: number
-} {
-  let workers = 0
-  let commands = 0
-  for (const kind of kinds) {
-    if (workerDockIsAgentKind(kind)) {
-      workers++
-    } else {
-      commands++
-    }
-  }
-  return { workers, commands }
-}
-
 /** The tray's count in words. `chip` is the short form ("2 workers · 1 command", "1 background
  *  command"); `spoken` always names both in full ("2 workers, 1 background command"). */
 export function workerDockCountText(
@@ -149,4 +132,25 @@ export function workerDockHeading(
         title: t('components.native-chat.workerDock.workersRegion', 'Workers'),
         count: summary.workers || null
       }
+}
+
+/** The counts that name the card (header, region, chip glyph, spoken chip, pill total). A held
+ *  roster can outlive its live count by a gesture; they then read the rows it still shows, while
+ *  live failure and status words stay as reported. */
+export function workerDockNamedCounts(
+  t: Translate,
+  summary: ReturnType<typeof workerDockSummary>,
+  held: { workers: number; commands: number }
+): ReturnType<typeof workerDockSummary> {
+  if (summary.total) {
+    return summary
+  }
+  const text = workerDockCountText(t, held.workers, held.commands)
+  return {
+    ...summary,
+    ...held,
+    total: held.workers + held.commands,
+    label: text.chip,
+    spoken: text.spoken
+  }
 }
