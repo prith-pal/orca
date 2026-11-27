@@ -207,7 +207,8 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
       onOpen={(row, opener) => {
         if (row.kind === 'worker') {
           props.onOpenWorker?.(row, opener)
-        } else if (row.kind === 'command' || row.settlement) {
+        } else if (row.kind !== 'agent' || row.settlement) {
+          // Only a subagent has its own view; commands, monitors and workflows show their run.
           props.onShowProviderDetails?.(row, opener)
         } else if (row.providerId) {
           props.onShowAgent?.(row.providerId)

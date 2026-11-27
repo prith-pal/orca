@@ -32,7 +32,9 @@ it('opens a command through its command route and retains capability-gated untar
       />
     </TooltipProvider>
   )
-  const opener = within(screen.getByRole('region', { name: 'Workers' })).getAllByRole('button')[0]
+  const opener = within(screen.getByRole('region', { name: 'Background commands' })).getAllByRole(
+    'button'
+  )[0]
   fireEvent.click(opener)
   expect(command).toHaveBeenCalledWith(
     expect.objectContaining({ kind: 'command', providerId: 'shell-7' }),
