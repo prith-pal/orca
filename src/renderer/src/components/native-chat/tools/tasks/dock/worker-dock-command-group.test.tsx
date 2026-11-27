@@ -356,4 +356,22 @@ describe('kinds', () => {
     })
     expect(screen.getByRole('button', { name: 'Stop commands' })).toBeInTheDocument()
   })
+
+  it('keeps focus on the same row when a second group appears or leaves', () => {
+    const view = renderTray({ expanded: true, workers: [worker('a')] })
+    const opener = screen.getByRole('button', { name: /^Review change a/ })
+    opener.focus()
+    view.rerender({ tasks: [command('shell-1')] })
+    expect(document.activeElement).toBe(opener)
+    view.rerender({ tasks: [] })
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('keeps focus on a command row’s Stop when the last worker leaves', () => {
+    const view = renderTray({ expanded: true, workers: [worker('a')], tasks: [command('shell-1')] })
+    const stop = screen.getByRole('button', { name: /^Stop .*make target-shell-1/ })
+    stop.focus()
+    view.rerender({ workerRows: new Map(), workerIdentities: [] })
+    expect(document.activeElement).toBe(stop)
+  })
 })

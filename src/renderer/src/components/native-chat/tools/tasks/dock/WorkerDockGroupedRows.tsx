@@ -3,12 +3,13 @@ import type { NativeChatToolRunDrawnRow } from '../../runs/use-native-chat-tool-
 import { WorkerDockRow, type WorkerDockRowView } from './WorkerDockRow'
 import type { WorkerDockIdentity } from './worker-dock-groups'
 
-/** The open card's drawn rows. With agents and background commands both listed, each set is its
+/** The open card's drawn rows, agents then background commands. With both listed, each set is its
  *  own named group and a quiet label (not a focus stop) sits above the first command row. */
 export function WorkerDockGroupedRows({
   items,
   drawn,
-  firstCommand,
+  agentRows,
+  grouped,
   small,
   measureRow,
   rows,
@@ -20,8 +21,10 @@ export function WorkerDockGroupedRows({
 }: {
   items: readonly WorkerDockIdentity[]
   drawn: readonly NativeChatToolRunDrawnRow[]
-  /** Index of the first background command when both groups are listed, else -1. */
-  firstCommand: number
+  /** How many rows (first in `items`) are agents; the rest are background commands. */
+  agentRows: number
+  /** Both groups are listed: each is named, and the label sits above the first command row. */
+  grouped: boolean
   small: boolean
   measureRow: (element: HTMLDivElement | null) => void
   rows: ReadonlyMap<string, WorkerDockRowView>
@@ -72,19 +75,25 @@ export function WorkerDockGroupedRows({
       </div>
     )
   }
-  if (firstCommand < 0) {
-    return <>{drawn.map(renderRow)}</>
-  }
+  const firstCommand = grouped ? agentRows : -1
+  const agents = drawn.filter((item) => item.index < agentRows)
+  const commands = drawn.filter((item) => item.index >= agentRows)
+  // Both wrappers are always drawn, so a row keeps its parent (and focus) when the other group
+  // appears or leaves; each is a named group only while both groups are listed and it has rows.
   return (
     <>
       <div
-        role="group"
-        aria-label={t('components.native-chat.workerDock.workersRegion', 'Workers')}
+        {...(grouped && agents.length
+          ? {
+              role: 'group',
+              'aria-label': t('components.native-chat.workerDock.workersRegion', 'Workers')
+            }
+          : {})}
       >
-        {drawn.filter((item) => item.index < firstCommand).map(renderRow)}
+        {agents.map(renderRow)}
       </div>
-      <div role="group" aria-label={commandsLabel}>
-        {drawn.filter((item) => item.index >= firstCommand).map(renderRow)}
+      <div {...(grouped && commands.length ? { role: 'group', 'aria-label': commandsLabel } : {})}>
+        {commands.map(renderRow)}
       </div>
     </>
   )

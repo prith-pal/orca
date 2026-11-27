@@ -65,9 +65,7 @@ export function useWorkerDockGroupedOrder(identities: readonly WorkerDockIdentit
     items,
     setHeld,
     isCommand,
-    counts: { workers, commands: items.length - workers },
-    // The first background command, under which the group label sits when agents are listed too.
-    firstCommand: workers && workers < items.length ? workers : -1
+    counts: { workers, commands: items.length - workers }
   }
 }
 

@@ -75,8 +75,7 @@ export function WorkerDockRoster(props: {
     items,
     setHeld,
     isCommand,
-    counts: itemCounts,
-    firstCommand
+    counts: itemCounts
   } = useWorkerDockGroupedOrder(props.identities, props.rows)
   const [focused, setFocused] = useState<string | null>(null)
   const clearing = props.identities.some(
@@ -360,7 +359,8 @@ export function WorkerDockRoster(props: {
                 <WorkerDockGroupedRows
                   items={items}
                   drawn={visibleItems}
-                  firstCommand={firstCommand}
+                  agentRows={itemCounts.workers}
+                  grouped={itemCounts.workers > 0 && itemCounts.commands > 0}
                   small={small}
                   measureRow={rowWindow.measureRow}
                   rows={props.rows}
